@@ -28,7 +28,7 @@ When publishing a change to TEST, add that line again. When publishing to live, 
 ## Changelog
 
 ### 2026-12-11: Published to live
-- Live artifact updated with the backup button as small edits (not a whole-file replace). Verified live file matches `app/index.html` (sha256 `ac80f80c...e4deb`). Tagged `live-2026-12-11-json-backup`.
+- Live artifact updated with the backup button as small edits (not a whole-file replace). Verified live file matches `app/index.html` (sha256 `ac80f80c...e4deb`). Version tag still to be added in GitHub (tag name `live-2026-12-11-json-backup`, on the merge of PR 1).
 - TEST copy given a light pink background (TEST only).
 
 ### 2026-12-11: Add "Backup to Drive + download (.json)" button
