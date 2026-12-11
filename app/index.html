@@ -145,7 +145,7 @@ button.src-row .sty { font: 400 11px var(--mono); color: var(--muted); flex: non
     <div class="top">
       <h1>2nd Brain</h1>
       <span class="count" id="count" aria-live="polite"></span>
-      <span class="backup"><span class="count" id="status" role="status"></span><button id="backupBtn" class="ghost" hidden title="Save every item as a spreadsheet you can open in Google Sheets">Download backup (.xlsx)</button></span>
+      <span class="backup"><span class="count" id="status" role="status"></span><button id="backupBtn" class="ghost" hidden title="Save every item as a spreadsheet you can open in Google Sheets">Download backup (.xlsx)</button><button id="backupJsonBtn" class="ghost" hidden title="Save every item as a .json file you can load back into the app later">Download backup (.json)</button></span>
     </div>
     <div class="searchrow">
       <input id="q" type="search" placeholder="Search keywords (press / to jump here)" autocomplete="off" aria-label="Search your 2nd Brain">
@@ -1128,9 +1128,28 @@ button.src-row .sty { font: 400 11px var(--mono); color: var(--muted); flex: non
       else say('Downloads are not available in this view.');
     });
   }
+  /* backup: every item to a .json file (complete copy of the data, can be restored later) */
+  function backupJson() {
+    if (!downloads) return;
+    if (!items.length) { say('Nothing to back up yet.'); return; }
+    var b = $('backupJsonBtn'); b.disabled = true;
+    var d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    var list = items.map(function (it) { var o = {}; Object.keys(it).forEach(function (k) { if (k !== '_h') o[k] = it[k]; }); return o; });
+    var json = JSON.stringify({ app: '2nd Brain', format: 1, exportedAt: d.toISOString(), count: list.length, items: list }, null, 2);
+    downloads.save({ filename: '2nd-brain-backup-' + stamp + '.json', data: new TextEncoder().encode(json) }).then(function () {
+      b.disabled = false; say('JSON backup saved (' + list.length + ' items).');
+    }, function (e) {
+      b.disabled = false;
+      var c = e && e.code;
+      if (c === 'declined') say('Backup cancelled.');
+      else if (c === 'rate_limited') say('A save prompt is already open. Answer it, then try again.');
+      else say('Downloads are not available in this view.');
+    });
+  }
+  $('backupJsonBtn').addEventListener('click', backupJson);
   $('backupBtn').addEventListener('click', backup);
   if (window.claude && window.claude.use) window.claude.use('assets').then(function (a) { assets = a; if (loaded) render(); }, function () {});
-  if (window.claude && window.claude.use) window.claude.use('downloads').then(function (d) { downloads = d; $('backupBtn').hidden = !d; }, function () {});
+  if (window.claude && window.claude.use) window.claude.use('downloads').then(function (d) { downloads = d; $('backupBtn').hidden = !d; $('backupJsonBtn').hidden = !d; }, function () {});
 
   /* ---------- boot ---------- */
   function start() {
