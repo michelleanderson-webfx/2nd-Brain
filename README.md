@@ -14,7 +14,7 @@ A personal, searchable notes library that runs as a Claude artifact. This repo h
 
 ## How we work
 
-Changes go on a branch, then a pull request. Nothing is pushed straight to `main`. After a publish, the version is tagged in GitHub.
+Changes go on a branch, then a pull request. Nothing is pushed straight to `main`. We do not use version tags. Every published change is saved in GitHub's history, so any past version can be restored: ask Claude to restore a past version (by date or PR) and it republishes that version of `app/index.html`.
 
 ## TEST-only difference (never copy to live)
 The TEST artifact is `app/index.html` plus one extra line, added just before `</style>` of the first style block:
@@ -28,7 +28,7 @@ When publishing a change to TEST, add that line again. When publishing to live, 
 ## Changelog
 
 ### 2026-12-11: Published to live
-- Live artifact updated with the backup button as small edits (not a whole-file replace). Verified live file matches `app/index.html` (sha256 `ac80f80c...e4deb`). Version tag still to be added in GitHub (tag name `live-2026-12-11-json-backup`, on the merge of PR 1).
+- Live artifact updated with the backup button as small edits (not a whole-file replace). Verified live file matches `app/index.html` (sha256 `ac80f80c...e4deb`).
 - TEST copy given a light pink background (TEST only).
 
 ### 2026-12-11: Add "Backup to Drive + download (.json)" button
