@@ -1131,20 +1131,26 @@ button.src-row .sty { font: 400 11px var(--mono); color: var(--muted); flex: non
   /* backup: every item to a .json file. One click downloads it AND saves a copy in the Google Drive "backups" folder. */
   var DRIVE_FOLDER = '10ppUNv8RK76PKc-a-OoHoawqH-2qtv1A';
   function driveErr(e) {
-    var c = e && e.code;
-    return c === 'approval_required' || c === 'not_in_manifest' || c === 'consent_required' ? 'Drive copy not saved: allow this page to use Google Drive, then try again.'
+    var c = e && e.code, m = e && e.message ? String(e.message).replace(/\s+/g, ' ').slice(0, 160) : '';
+    var base = c === 'approval_required' || c === 'not_in_manifest' || c === 'consent_required' ? 'Drive copy not saved: allow this page to use Google Drive, then try again.'
       : c === 'server_not_connected' || c === 'needs_reauth' || c === 'selection_required' ? 'Drive copy not saved: connect Google Drive in claude.ai Settings > Connectors.'
-      : 'Drive copy not saved (' + (c || 'error') + '). The download still worked.';
+      : 'Drive copy not saved.';
+    return base + ' [' + (c || 'error') + (m ? ': ' + m : '') + '] The download still worked.';
+  }
+  function driveCall(mcp, name, json, asFile) {
+    var input = { title: name, parentId: DRIVE_FOLDER, contentMimeType: 'application/json', disableConversionToGoogleType: true };
+    if (asFile) input.base64Content = { $file: { data: new Blob([json], { type: 'application/json' }), name: name, type: 'application/json' } };
+    else input.textContent = json;
+    return mcp.callTool('Google Drive', 'create_file', input, { cache: false });
   }
   function saveToDrive(name, json) {
     return claude.use('mcp').then(function (mcp) {
-      if (!mcp) return Promise.reject({ code: 'server_not_connected' });
-      return mcp.listTools().then(function (r) { return !!r.fileArgs; }, function () { return false; }).then(function (fileArgs) {
-        var input = { title: name, parentId: DRIVE_FOLDER, contentMimeType: 'application/json', disableConversionToGoogleType: true };
-        if (fileArgs) input.base64Content = { $file: { data: new Blob([json], { type: 'application/json' }), name: name, type: 'application/json' } };
-        else if (json.length < 700000) input.textContent = json;
-        else return Promise.reject({ code: 'too_large' });
-        return mcp.callTool('Google Drive', 'create_file', input);
+      if (!mcp) return Promise.reject({ code: 'no_mcp', message: 'Google Drive access is not available in this view.' });
+      var big = new Blob([json]).size > 600000;
+      if (!big) return driveCall(mcp, name, json, false);
+      return mcp.listTools().then(function (r) { return !!r.fileArgs; }, function () { return false; }).then(function (fa) {
+        if (!fa) return Promise.reject({ code: 'too_large', message: 'Backup is too large to send to Drive from this view.' });
+        return driveCall(mcp, name, json, true);
       });
     });
   }
@@ -1164,10 +1170,10 @@ button.src-row .sty { font: 400 11px var(--mono); color: var(--muted); flex: non
       msgs.push(c === 'declined' ? 'Download cancelled' : 'Download not available in this view');
     }).then(function () {
       say(msgs.join('. ') + '. Saving to Google Drive…');
-      return saveToDrive('2nd-brain-backup-' + stamp + '-' + hh + '.json', json).then(function () { msgs.push('Saved to Google Drive'); }, function (e) { msgs.push(e && e.code === 'too_large' ? 'Drive copy not saved: data too large for this view' : driveErr(e)); });
+      return saveToDrive('2nd-brain-backup-' + stamp + '-' + hh + '.json', json).then(function () { msgs.push('Saved to Google Drive'); }, function (e) { msgs.push(driveErr(e)); });
     }).then(function () {
       b.disabled = false; say(msgs.join('. ') + ' (' + list.length + ' items).');
-      var el = $('status'); clearTimeout(statusTimer); statusTimer = setTimeout(function () { el.textContent = ''; }, 20000);
+      var el = $('status'); clearTimeout(statusTimer); statusTimer = setTimeout(function () { el.textContent = ''; }, 45000);
     });
   }
   $('backupJsonBtn').addEventListener('click', backupJson);
