@@ -145,7 +145,7 @@ button.src-row .sty { font: 400 11px var(--mono); color: var(--muted); flex: non
     <div class="top">
       <h1>2nd Brain</h1>
       <span class="count" id="count" aria-live="polite"></span>
-      <span class="backup"><span class="count" id="status" role="status"></span><button id="backupBtn" class="ghost" hidden title="Save every item as a spreadsheet you can open in Google Sheets">Download backup (.xlsx)</button><button id="backupJsonBtn" class="ghost" hidden title="Save every item as a .json file you can load back into the app later">Download backup (.json)</button></span>
+      <span class="backup"><span class="count" id="status" role="status"></span><button id="backupBtn" class="ghost" hidden title="Save every item as a spreadsheet you can open in Google Sheets">Download backup (.xlsx)</button><button id="backupJsonBtn" class="ghost" hidden title="Download every item as a .json file and save a copy in the Google Drive backups folder">Backup to Drive + download (.json)</button></span>
     </div>
     <div class="searchrow">
       <input id="q" type="search" placeholder="Search keywords (press / to jump here)" autocomplete="off" aria-label="Search your 2nd Brain">
@@ -1128,22 +1128,46 @@ button.src-row .sty { font: 400 11px var(--mono); color: var(--muted); flex: non
       else say('Downloads are not available in this view.');
     });
   }
-  /* backup: every item to a .json file (complete copy of the data, can be restored later) */
+  /* backup: every item to a .json file. One click downloads it AND saves a copy in the Google Drive "backups" folder. */
+  var DRIVE_FOLDER = '10ppUNv8RK76PKc-a-OoHoawqH-2qtv1A';
+  function driveErr(e) {
+    var c = e && e.code;
+    return c === 'approval_required' || c === 'not_in_manifest' || c === 'consent_required' ? 'Drive copy not saved: allow this page to use Google Drive, then try again.'
+      : c === 'server_not_connected' || c === 'needs_reauth' || c === 'selection_required' ? 'Drive copy not saved: connect Google Drive in claude.ai Settings > Connectors.'
+      : 'Drive copy not saved (' + (c || 'error') + '). The download still worked.';
+  }
+  function saveToDrive(name, json) {
+    return claude.use('mcp').then(function (mcp) {
+      if (!mcp) return Promise.reject({ code: 'server_not_connected' });
+      return mcp.listTools().then(function (r) { return !!r.fileArgs; }, function () { return false; }).then(function (fileArgs) {
+        var input = { title: name, parentId: DRIVE_FOLDER, contentMimeType: 'application/json', disableConversionToGoogleType: true };
+        if (fileArgs) input.base64Content = { $file: { data: new Blob([json], { type: 'application/json' }), name: name, type: 'application/json' } };
+        else if (json.length < 700000) input.textContent = json;
+        else return Promise.reject({ code: 'too_large' });
+        return mcp.callTool('Google Drive', 'create_file', input);
+      });
+    });
+  }
   function backupJson() {
     if (!downloads) return;
     if (!items.length) { say('Nothing to back up yet.'); return; }
     var b = $('backupJsonBtn'); b.disabled = true;
     var d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    var hh = String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
     var list = items.map(function (it) { var o = {}; Object.keys(it).forEach(function (k) { if (k !== '_h') o[k] = it[k]; }); return o; });
     var json = JSON.stringify({ app: '2nd Brain', format: 1, exportedAt: d.toISOString(), count: list.length, items: list }, null, 2);
+    var dlOk = false, msgs = [];
     downloads.save({ filename: '2nd-brain-backup-' + stamp + '.json', data: new TextEncoder().encode(json) }).then(function () {
-      b.disabled = false; say('JSON backup saved (' + list.length + ' items).');
+      dlOk = true; msgs.push('Downloaded');
     }, function (e) {
-      b.disabled = false;
       var c = e && e.code;
-      if (c === 'declined') say('Backup cancelled.');
-      else if (c === 'rate_limited') say('A save prompt is already open. Answer it, then try again.');
-      else say('Downloads are not available in this view.');
+      msgs.push(c === 'declined' ? 'Download cancelled' : 'Download not available in this view');
+    }).then(function () {
+      say(msgs.join('. ') + '. Saving to Google Drive…');
+      return saveToDrive('2nd-brain-backup-' + stamp + '-' + hh + '.json', json).then(function () { msgs.push('Saved to Google Drive'); }, function (e) { msgs.push(e && e.code === 'too_large' ? 'Drive copy not saved: data too large for this view' : driveErr(e)); });
+    }).then(function () {
+      b.disabled = false; say(msgs.join('. ') + ' (' + list.length + ' items).');
+      var el = $('status'); clearTimeout(statusTimer); statusTimer = setTimeout(function () { el.textContent = ''; }, 20000);
     });
   }
   $('backupJsonBtn').addEventListener('click', backupJson);
