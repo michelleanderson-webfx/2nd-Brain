@@ -23,6 +23,8 @@ The TEST artifact is `app/index.html` plus one extra line, added just before `</
 :root, :root[data-theme] { --bg: #ffeef4 !important; }
 ```
 
+In TEST, `APP_URL` (in the Copy link code) is also set to the TEST artifact's address, so test links open TEST. Live keeps the live address.
+
 When publishing a change to TEST, add that line again. When publishing to live, do not include it. The repo's `app/index.html` is always the live version.
 
 ## Changelog
