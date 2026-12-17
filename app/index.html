@@ -468,7 +468,7 @@ button.src-row .sty { font: 400 11px var(--mono); color: var(--muted); flex: non
         return '<a class="lk" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(l.url) + '"><span>' + rich(label, ts) + '</span><i>' + esc(host(l.url)) + '</i></a>';
       }).join('') + '</div>';
     }
-    h += '<div class="actions"><span class="src" style="margin-right:auto;align-self:center">' + esc(it.tab || '') + dateLabel(it) + '</span>' + (details ? '<button class="ghost" data-act="copy" title="Copy the details text">Copy details</button>' : '') + (canWrite ? (assets ? '<button class="ghost" data-act="img" title="Add images, or drop image files onto this card">Add image</button>' : '') + '<button class="ghost" data-act="edit">Edit</button><button class="ghost" data-act="' + (it.archived ? 'restore' : 'archive') + '">' + (it.archived ? 'Restore' : 'Archive') + '</button>' : '') + '</div></article>';
+    h += '<div class="actions"><span class="src" style="margin-right:auto;align-self:center">' + esc(it.tab || '') + dateLabel(it) + '</span>' + (details ? '<button class="ghost" data-act="copy" title="Copy the details text">Copy details</button>' : '') + '<button class="ghost" data-act="link" title="Copy a link that opens this card">Copy link</button>' + (canWrite ? (assets ? '<button class="ghost" data-act="img" title="Add images, or drop image files onto this card">Add image</button>' : '') + '<button class="ghost" data-act="edit">Edit</button><button class="ghost" data-act="' + (it.archived ? 'restore' : 'archive') + '">' + (it.archived ? 'Restore' : 'Archive') + '</button>' : '') + '</div></article>';
     return h;
   }
 
@@ -611,6 +611,7 @@ button.src-row .sty { font: 400 11px var(--mono); color: var(--muted); flex: non
     var id = art.getAttribute('data-id');
     if (act === 'sel') { if (t.checked) sel[id] = 1; else delete sel[id]; art.classList.toggle('selected', !!t.checked); updateSelUI(); return; }
     if (act === 'copy') { copyDetails(id, t); return; }
+    if (act === 'link') { copyLink(id, t); return; }
     if (act === 'edit') openEditor(id);
     if (act === 'archive' || act === 'restore') setArchived(id, act === 'archive');
     if (act === 'img') { pendingImg = id; $('imgInput').click(); }
@@ -622,10 +623,28 @@ button.src-row .sty { font: 400 11px var(--mono); color: var(--muted); flex: non
   function copyDetails(id, btn) {
     var it = find(id), text = it && it.details ? String(it.details) : '';
     if (!text) return;
+    copyText(text, btn, 'Copy details', 'Details copied to clipboard');
+  }
+  /* link to a card: the live app's address plus #card=<id>; opening it jumps to that card */
+  var APP_URL = 'https://claude.ai/artifact/KBwXzLn3kuRyfB61i1gMEr';
+  function copyLink(id, btn) { copyText(APP_URL + '#card=' + encodeURIComponent(id), btn, 'Copy link', 'Link copied to clipboard'); }
+  function cardFromUrl() {
+    var m = /[#?&]card=([^&]+)/.exec((location.hash || '') + '&' + (location.search || ''));
+    try { return m ? decodeURIComponent(m[1]) : ''; } catch (e) { return ''; }
+  }
+  var linkOpened = false;
+  function openLinkedCard() {
+    if (linkOpened || !loaded) return;
+    var id = cardFromUrl(); if (!id) { linkOpened = true; return; }
+    linkOpened = true;
+    if (find(id)) focusCard(id); else say('The linked card could not be found. It may have been deleted.');
+  }
+  window.addEventListener('hashchange', function () { linkOpened = false; openLinkedCard(); });
+  function copyText(text, btn, label, okMsg) {
     function done(ok) {
       btn.textContent = ok ? 'Copied ✓' : 'Copy failed';
-      clearTimeout(btn._t); btn._t = setTimeout(function () { btn.textContent = 'Copy details'; }, 1600);
-      say(ok ? 'Details copied to clipboard' : 'Could not copy. Select the text and copy it manually.');
+      clearTimeout(btn._t); btn._t = setTimeout(function () { btn.textContent = label; }, 1600);
+      say(ok ? okMsg : 'Could not copy. Select the text and copy it manually.');
     }
     function fallback() {
       var ta = document.createElement('textarea'), ok = false;
@@ -1195,7 +1214,7 @@ button.src-row .sty { font: 400 11px var(--mono); color: var(--muted); flex: non
       db.collection('items').onSnapshot(function (snap) {
         if (snap.metadata && snap.metadata.fromCache && snap.empty && !loaded) return;
         items = snap.docs.map(function (d) { var o = Object.assign({}, d.data() || {}); o.id = d.id; o.links = arr(o.links); return o; });
-        loaded = true; render();
+        loaded = true; render(); openLinkedCard();
       }, function () { loaded = true; $('list').innerHTML = '<div class="empty">Could not load your notes. Reload the page.</div>'; });
     });
   }

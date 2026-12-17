@@ -27,6 +27,13 @@ When publishing a change to TEST, add that line again. When publishing to live, 
 
 ## Changelog
 
+### 2026-12-17: Add "Copy link" button to each card
+- **What changed:** Every card has a new **Copy link** button (next to Copy details, on active and archived cards). It copies the live app's address plus `#card=<card id>`. When the app is opened with that address it jumps to the card (search box filled with the card title). If the card no longer exists the status line says so. Nothing else changed.
+- **Open question:** claude.ai may not pass the `#card=` part through to the app. If a pasted link only opens the app without jumping to the card, tell Claude and we will pick another approach.
+- **TEST note:** links always point at the live app address, so a link copied in TEST opens live. Live and TEST share card ids only if the TEST data was loaded from a live backup.
+- **How to test:** Open the TEST artifact (load the latest data backup first). Click **Copy link** on a card, check the button shows "Copied", paste it into a new browser tab, and confirm the app opens on that card. Also confirm **Copy details** still works.
+- **How to restore:** Ask Claude to restore `app/index.html` from the commit before this PR (the 2026-12-11 version) and republish it.
+
 ### 2026-12-11: Published to live
 - Live artifact updated with the backup button as small edits (not a whole-file replace). Verified live file matches `app/index.html` (sha256 `ac80f80c...e4deb`).
 - TEST copy given a light pink background (TEST only).
