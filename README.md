@@ -27,6 +27,11 @@ When publishing a change to TEST, add that line again. When publishing to live, 
 
 ## Changelog
 
+### 2026-12-17: Fix Copy link so it opens the card
+- **What changed:** The first version used `#card=<id>`, which claude.ai strips, so the link only opened the app. Links are now `<app address>#card-<id>` (a plain `#name`, which claude.ai passes through). Opening one jumps to that card. Links copied with the first version will not work; copy new ones.
+- **How to test:** In TEST (latest data backup loaded), click **Copy link** on a card, paste it into a new tab, and confirm the app opens on that card.
+- **How to restore:** Ask Claude to restore `app/index.html` from the commit before this PR.
+
 ### 2026-12-17: Add "Copy link" button to each card
 - **What changed:** Every card has a new **Copy link** button (next to Copy details, on active and archived cards). It copies the live app's address plus `#card=<card id>`. When the app is opened with that address it jumps to the card (search box filled with the card title). If the card no longer exists the status line says so. Nothing else changed.
 - **Open question:** claude.ai may not pass the `#card=` part through to the app. If a pasted link only opens the app without jumping to the card, tell Claude and we will pick another approach.

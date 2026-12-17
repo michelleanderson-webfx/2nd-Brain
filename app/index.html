@@ -625,12 +625,12 @@ button.src-row .sty { font: 400 11px var(--mono); color: var(--muted); flex: non
     if (!text) return;
     copyText(text, btn, 'Copy details', 'Details copied to clipboard');
   }
-  /* link to a card: the live app's address plus #card=<id>; opening it jumps to that card */
+  /* link to a card: the live app's address plus #card-<id> (claude.ai only passes a plain #name through); opening it jumps to that card */
   var APP_URL = 'https://claude.ai/artifact/KBwXzLn3kuRyfB61i1gMEr';
-  function copyLink(id, btn) { copyText(APP_URL + '#card=' + encodeURIComponent(id), btn, 'Copy link', 'Link copied to clipboard'); }
+  function copyLink(id, btn) { copyText(APP_URL + '#card-' + id, btn, 'Copy link', 'Link copied to clipboard'); }
   function cardFromUrl() {
-    var m = /[#?&]card=([^&]+)/.exec((location.hash || '') + '&' + (location.search || ''));
-    try { return m ? decodeURIComponent(m[1]) : ''; } catch (e) { return ''; }
+    var m = /^#card-([A-Za-z0-9]+)$/.exec(location.hash || '');
+    return m ? m[1] : '';
   }
   var linkOpened = false;
   function openLinkedCard() {
